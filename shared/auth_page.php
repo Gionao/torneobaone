@@ -16,7 +16,7 @@ $authFormMethod = strtoupper((string) ($auth['method'] ?? 'POST')) === 'GET' ? '
 $authPageTitle = (string) ($auth['page_title'] ?? ($authTitle . ' — ' . SITE_NAME));
 $authDescription = (string) ($auth['description'] ?? '');
 $authSubmit = (string) ($auth['submit'] ?? 'Accedi');
-$authShowPasswordToggle = !empty($auth['show_password_toggle']);
+$authShowPasswordToggle = true;
 $authNoIndex = !empty($auth['noindex']);
 $authNoValidate = !empty($auth['novalidate']);
 $authFooter = (string) ($auth['footer'] ?? '');

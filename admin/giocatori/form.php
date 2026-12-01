@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../includes/config.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/db.php';
 require_tournament_capability('torneo.players');
+require_once __DIR__ . '/../../includes/team_settings.php';
 
 $pdo = db();
 $id  = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: null;
@@ -31,7 +32,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id_squadra    = filter_input(INPUT_POST, 'id_squadra',     FILTER_VALIDATE_INT);
     $nome          = trim($_POST['nome']     ?? '');
     $cognome       = trim($_POST['cognome']  ?? '');
-    $numero_maglia = filter_input(INPUT_POST, 'numero_maglia',  FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 99]]) ?: null;
+    $numero_maglia = null;
+    try { $numero_maglia = team_jersey_number($_POST['numero_maglia'] ?? ''); }
+    catch (RuntimeException $e) { $errors[] = $e->getMessage(); }
     $ruolo         = $_POST['ruolo'] ?? 'Giocatore';
 
     if (!in_array($ruolo, $ruoliDisponibili, true)) $ruolo = 'Giocatore';
@@ -46,6 +49,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
           $teamLock = $pdo->prepare('SELECT id FROM squadre WHERE id = ? FOR UPDATE');
           $teamLock->execute([$id_squadra]);
+          if (!$teamLock->fetchColumn()) throw new RuntimeException('Squadra non trovata.');
+          team_check_number($pdo, (int) $id_squadra, $numero_maglia, (int) $id);
 
           $countSql = 'SELECT COUNT(*) FROM giocatori WHERE id_squadra = ?';
           $countParams = [$id_squadra];

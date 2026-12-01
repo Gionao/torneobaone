@@ -7,6 +7,8 @@ require_once __DIR__ . '/../includes/auth_capitano.php';
 require_once __DIR__ . '/../includes/token_helper.php';
 require_once __DIR__ . '/../includes/mailer.php';
 
+require_once __DIR__ . '/../includes/team_settings.php';
+
 capitano_session_start_secure();
 
 if (is_capitano_logged()) {
@@ -34,7 +36,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $password = (string) ($_POST['password'] ?? '');
         $nomeSquadra = trim((string) ($_POST['nome_squadra'] ?? ''));
         $coloreSquadra = trim((string) ($_POST['colore_squadra'] ?? '#1a3a5c'));
-        $logoUrl = trim((string) ($_POST['logo_url'] ?? ''));
+        $logoUrl = null;
         $numeroPrevisto = (int) ($_POST['numero_giocatori_previsto'] ?? 0);
         $accettaRegolamento = !empty($_POST['accetta_regolamento']);
         $accettaPrivacy = !empty($_POST['accetta_privacy']);
@@ -69,6 +71,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             if ($check->fetch()) {
                 $errors[] = 'Esiste già un account con questa email.';
             }
+        }
+
+        if (!$errors) {
+            try {
+                if (!preg_match('/^#[0-9a-fA-F]{6}$/D', $coloreSquadra)) throw new RuntimeException('Colore non valido.');
+                $logoUrl = team_logo_upload($_FILES['team_logo'] ?? []);
+            } catch (RuntimeException $e) { $errors[] = $e->getMessage(); }
         }
 
         if (!$errors) {
@@ -239,7 +248,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <div class="alert alert-error" role="alert">Le iscrizioni hanno raggiunto il limite di <?= MAX_SQUADRE ?> squadre.</div>
   <?php endif; ?>
 
-  <?php if ($iscrizioniAperte): ?><form method="post" class="admin-form" novalidate>
+  <?php if ($iscrizioniAperte): ?><form method="post" enctype="multipart/form-data" class="admin-form" novalidate>
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(capitano_csrf_token()) ?>">
 
     <p class="required-note">I campi contrassegnati con <span aria-hidden="true">*</span> sono obbligatori. Il consenso a foto e video è facoltativo.</p>
@@ -261,10 +270,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           <label for="numero_giocatori_previsto">Numero giocatori previsti (escluso il capitano) <span class="required-mark" aria-hidden="true">*</span></label>
           <input id="numero_giocatori_previsto" type="number" name="numero_giocatori_previsto" min="1" max="9" value="<?= htmlspecialchars((string) ($_POST['numero_giocatori_previsto'] ?? 9)) ?>" required>
         </div>
-        <!--<div class="form-group">
-          <label>Logo URL</label>
-          <input type="url" name="logo_url" value="<?= htmlspecialchars($_POST['logo_url'] ?? '') ?>" placeholder="https://...">
-        </div>-->
+        <?php $teamLogo = null; require __DIR__ . '/../shared/team_logo_fields.php'; ?>
       </div>
     </fieldset>
 
@@ -322,5 +328,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
   </form>
   <?php endif; ?>
 </div>
+<script src="<?= htmlspecialchars(SITE_URL) ?>/assets/js/password-toggle.js" defer></script>
 </body>
 </html>

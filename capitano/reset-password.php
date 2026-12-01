@@ -75,5 +75,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
       <div style="margin-top:1rem; text-align:center;"><a href="<?= SITE_URL ?>/capitano/login.php">Vai al login</a></div>
     <?php endif; ?>
   </main>
+<script src="<?= htmlspecialchars(SITE_URL) ?>/assets/js/password-toggle.js" defer></script>
 </body>
 </html>

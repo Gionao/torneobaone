@@ -230,6 +230,7 @@ CREATE TABLE IF NOT EXISTS `squadre` (
   `colore`                    VARCHAR(7)        NOT NULL DEFAULT '#1a3a5c',
   `logo_url`                  VARCHAR(255)      NULL DEFAULT NULL,
   `id_capitano`               INT UNSIGNED      NULL DEFAULT NULL,
+  `numero_maglia_capitano`     TINYINT UNSIGNED  NULL DEFAULT NULL,
   `id_torneo`                 TINYINT UNSIGNED  NULL DEFAULT NULL,
   `attiva`                    TINYINT(1)        NOT NULL DEFAULT 0,
   `autorizzata`               TINYINT(1)        NOT NULL DEFAULT 0,

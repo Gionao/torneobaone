@@ -287,4 +287,5 @@ require_once __DIR__ . '/_header.php';
   </form>
 </section>
 
+<script src="<?= htmlspecialchars(SITE_URL) ?>/assets/js/password-toggle.js" defer></script>
 <?php require_once __DIR__ . '/_footer.php'; ?>

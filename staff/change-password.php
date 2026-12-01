@@ -44,5 +44,6 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     <button type="submit" class="btn btn-gold">Salva password</button>
   </form>
 </div></main>
+<script src="<?= htmlspecialchars(SITE_URL) ?>/assets/js/password-toggle.js" defer></script>
 </body>
 </html>

@@ -5,6 +5,7 @@ require_once __DIR__ . '/../../includes/config.php';
 require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/db.php';
 require_tournament_capability('torneo.teams');
+require_once __DIR__ . '/../../includes/team_settings.php';
 
 $pdo = db();
 $id  = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: null;
@@ -24,12 +25,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     $nome     = trim($_POST['nome']     ?? '');
     $colore   = trim($_POST['colore']   ?? '#1a3a5c');
-    $logo_url = trim($_POST['logo_url'] ?? '');
+    $logo_url = trim((string) ($_POST['logo_url'] ?? $squadra['logo_url'] ?? ''));
+
+    if ($logo_url !== '' && $logo_url !== ($squadra['logo_url'] ?? '') && (!filter_var($logo_url, FILTER_VALIDATE_URL) || !preg_match('~^https?://~i', $logo_url))) $errors[] = 'Inserisci un URL del logo HTTP o HTTPS valido.';
 
     if ($nome === '') $errors[] = 'Il nome della squadra è obbligatorio.';
-    if (!preg_match('/^#[0-9a-fA-F]{6}$/', $colore)) $colore = '#1a3a5c';
+    if (!preg_match('/^#[0-9a-fA-F]{6}$/D', $colore)) $errors[] = 'Colore non valido.';
 
     if (empty($errors)) {
+      try {
+        $pdo->beginTransaction();
+        if ($id) {
+            $lock = $pdo->prepare('SELECT id FROM squadre WHERE id = ? FOR UPDATE');
+            $lock->execute([$id]);
+            team_save_numbers($pdo, $squadra, (array) ($_POST['numbers'] ?? []));
+        }
+        $uploadedLogo = team_logo_upload($_FILES['team_logo'] ?? []);
+        $logo_url = $uploadedLogo ?? (!empty($_POST['remove_logo']) ? null : $logo_url);
         if ($id) {
             $pdo->prepare("UPDATE squadre SET nome=?, colore=?, logo_url=? WHERE id=?")
                 ->execute([$nome, $colore, $logo_url ?: null, $id]);
@@ -37,6 +49,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $pdo->prepare("INSERT INTO squadre (nome, colore, logo_url) VALUES (?,?,?)")
                 ->execute([$nome, $colore, $logo_url ?: null]);
         }
+        $pdo->commit();
+      } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        $errors[] = ($e instanceof RuntimeException && !($e instanceof PDOException)) ? $e->getMessage() : 'Impossibile salvare la squadra.';
+        goto render;
+      }
         $_SESSION['flash'] = ['type' => 'success', 'text' => $id ? 'Squadra aggiornata.' : 'Squadra aggiunta.'];
         header('Location: index.php');
         exit;
@@ -57,7 +75,7 @@ require_once __DIR__ . '/../_header.php';
   <div class="alert alert-error"><?= htmlspecialchars($e) ?></div>
 <?php endforeach; ?>
 
-<form method="post" class="admin-form">
+<form method="post" enctype="multipart/form-data" class="admin-form">
   <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
 
   <div class="form-group">
@@ -97,11 +115,11 @@ require_once __DIR__ . '/../_header.php';
   </div>
 
   <div class="form-group">
-    <label for="logo_url">URL Logo (opzionale)</label>
-    <input type="url" id="logo_url" name="logo_url" maxlength="255"
-           placeholder="https://..."
-           value="<?= htmlspecialchars($squadra['logo_url'] ?? ($_POST['logo_url'] ?? '')) ?>">
+    <label for="logo_url">URL logo (alternativo al caricamento)</label>
+    <input type="text" id="logo_url" name="logo_url" maxlength="255" value="<?= htmlspecialchars($_POST['logo_url'] ?? $squadra['logo_url'] ?? '') ?>">
   </div>
+  <?php $teamLogo = $squadra['logo_url'] ?? null; require __DIR__ . '/../../shared/team_logo_fields.php'; ?>
+  <?php if ($squadra): $numberTeam = $squadra; $numbersDisabled = false; require __DIR__ . '/../../shared/team_numbers_fields.php'; endif; ?>
 
   <div class="form-actions">
     <button type="submit" class="btn btn-gold">

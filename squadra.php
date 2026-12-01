@@ -41,6 +41,14 @@ if ($squadra) {
     SQL);
     $playersStmt->execute([$id]);
     $giocatori = $playersStmt->fetchAll();
+    if (!empty($squadra['id_capitano'])) {
+        $captainStmt = $pdo->prepare('SELECT nome, cognome FROM capitani WHERE id = ?');
+        $captainStmt->execute([$squadra['id_capitano']]);
+        if ($captain = $captainStmt->fetch()) {
+            array_unshift($giocatori, $captain + ['id' => null, 'numero_maglia' => $squadra['numero_maglia_capitano'] ?? null, 'ruolo' => 'Capitano']);
+        }
+    }
+
 
     $matchesStmt = $pdo->prepare(<<<'SQL'
         SELECT p.*, f.nome AS fase_nome,

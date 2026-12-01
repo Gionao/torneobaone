@@ -8,6 +8,8 @@ require_once __DIR__ . '/../includes/token_helper.php';
 require_once __DIR__ . '/../includes/mailer.php';
 require_once __DIR__ . '/../includes/iscrizione_helper.php';
 
+require_once __DIR__ . '/../includes/team_settings.php';
+
 require_capitano();
 
 $pdo = db();
@@ -15,7 +17,7 @@ $idCapitano = (int) ($_SESSION['capitano_id'] ?? 0);
 
 $squadraRow = null;
 if (table_has_column($pdo, 'squadre', 'id_capitano')) {
-    $squadra = $pdo->prepare('SELECT id FROM squadre WHERE id_capitano = ? LIMIT 1');
+    $squadra = $pdo->prepare('SELECT * FROM squadre WHERE id_capitano = ? LIMIT 1');
     $squadra->execute([$idCapitano]);
     $squadraRow = $squadra->fetch();
 }
@@ -24,6 +26,7 @@ if (!$squadraRow) {
     exit;
 }
 
+$numbersDisabled = !team_captain_can_edit($pdo, $squadraRow);
 $errors = [];
 $success = '';
 $shareUrl = '';
@@ -33,7 +36,26 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $errors[] = 'Token di sicurezza non valido.';
     } else {
         $action = (string) ($_POST['action'] ?? 'add');
-        if ($action === 'delete') {
+        if ($action === 'save_numbers') {
+            if ($numbersDisabled) {
+                $errors[] = 'Il torneo è iniziato: solo lo staff può modificare i numeri di maglia.';
+            } else {
+                try {
+                    $pdo->beginTransaction();
+                    $lock = $pdo->prepare('SELECT * FROM squadre WHERE id = ? AND id_capitano = ? FOR UPDATE');
+                    $lock->execute([$squadraRow['id'], $idCapitano]);
+                    $lockedTeam = $lock->fetch();
+                    if (!$lockedTeam || !team_captain_can_edit($pdo, $lockedTeam)) throw new RuntimeException('Modifiche non consentite.');
+                    team_save_numbers($pdo, $lockedTeam, (array) ($_POST['numbers'] ?? []));
+                    $pdo->commit();
+                    $squadraRow['numero_maglia_capitano'] = team_jersey_number($_POST['numbers']['capitano'] ?? '');
+                    $success = 'Numeri di maglia aggiornati.';
+                } catch (Throwable $e) {
+                    if ($pdo->inTransaction()) $pdo->rollBack();
+                    $errors[] = ($e instanceof RuntimeException && !($e instanceof PDOException)) ? $e->getMessage() : 'Impossibile salvare i numeri di maglia.';
+                }
+            }
+        } elseif ($action === 'delete') {
             $id = (int) ($_POST['id_giocatore'] ?? 0);
             $del = $pdo->prepare('DELETE FROM giocatori WHERE id = ? AND id_squadra = ?');
             $del->execute([$id, (int) $squadraRow['id']]);
@@ -149,6 +171,14 @@ require_once __DIR__ . '/_header.php';
   <div class="alert alert-success" role="status"><?= htmlspecialchars($success) ?></div>
 <?php endif; ?>
 <?php if ($shareUrl): ?><div class="share-link"><label for="share-link">Link da condividere</label><input id="share-link" readonly value="<?= htmlspecialchars($shareUrl) ?>"><button type="button" class="btn btn-outline" onclick="copyInviteLink(this)">Copia link</button></div><script>function copyInviteLink(button){const field=document.getElementById('share-link');field.select();if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(field.value).then(()=>button.textContent='Copiato');}else{document.execCommand('copy');button.textContent='Copiato';}}</script><?php endif; ?>
+
+<form method="post" class="admin-form captain-panel" style="margin-bottom:2rem;">
+  <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(capitano_csrf_token()) ?>">
+  <input type="hidden" name="action" value="save_numbers">
+  <?php if ($numbersDisabled): ?><p role="status">Il torneo è iniziato: solo lo staff può modificare i numeri di maglia.</p><?php endif; ?>
+  <?php $numberTeam = $squadraRow; require __DIR__ . '/../shared/team_numbers_fields.php'; ?>
+  <button type="submit" class="btn btn-gold" <?= $numbersDisabled ? 'disabled' : '' ?>>Salva numeri di maglia</button>
+</form>
 
 <form method="post" class="admin-form player-add-form captain-panel" style="margin-bottom:2rem;">
   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['capitano_csrf_token'] ?? capitano_csrf_token()) ?>">

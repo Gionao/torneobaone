@@ -1,3 +1,13 @@
+## Squadre: logo, colore e numeri di maglia (1 dicembre 2026)
+
+Eseguire una sola volta `20261201_team_settings.sql` prima di distribuire il codice sui database esistenti. Aggiunge `squadre.numero_maglia_capitano`, facoltativo, senza modificare i numeri dei giocatori esistenti. Le nuove installazioni hanno già la colonna nei due schemi completi.
+
+Il capitano può modificare logo, colore e numeri fino alla mezzanotte (Europe/Rome) di `tornei.data_inizio` del torneo associato alla squadra. Per le squadre senza torneo associato si usa il torneo attivo. Senza data di inizio le modifiche rimangono aperte. Lo staff con i permessi di gestione squadre/giocatori può intervenire anche dopo l'inizio. I numeri sono facoltativi da 1 a 99, unici nella squadra incluso il capitano; gli eventuali duplicati preesistenti vanno corretti al primo salvataggio della numerazione.
+
+I loghi accettati sono PNG, JPG e WebP fino a 2 MB; `uploads/team-logos` deve essere scrivibile da PHP e servita dal sito pubblico. La rimozione disassocia il logo dalla squadra; i file precedenti rimangono su disco.
+
+Verifica: `php tests/teams/settings_test.php` (tabelle MySQL temporanee, nessuna modifica ai dati applicativi).
+
 # Unified staff authentication schema and migration
 
 ## POS: tracciamento privato (28 novembre 2026)

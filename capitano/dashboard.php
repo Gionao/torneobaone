@@ -6,6 +6,8 @@ require_once __DIR__ . '/../includes/db.php';
 require_once __DIR__ . '/../includes/auth_capitano.php';
 require_once __DIR__ . '/../includes/iscrizione_helper.php';
 
+require_once __DIR__ . '/../includes/team_settings.php';
+
 require_capitano();
 
 $pdo = db();
@@ -16,6 +18,37 @@ if (table_has_column($pdo, 'squadre', 'id_capitano')) {
     $squadra = $pdo->prepare('SELECT * FROM squadre WHERE id_capitano = ? LIMIT 1');
     $squadra->execute([$idCapitano]);
     $squadraRow = $squadra->fetch();
+}
+
+$settingsErrors = [];
+$settingsSuccess = '';
+$settingsOpen = $squadraRow && team_captain_can_edit($pdo, $squadraRow);
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $squadraRow) {
+    if (!capitano_csrf_verify()) {
+        $settingsErrors[] = 'Token di sicurezza non valido.';
+    } elseif (!$settingsOpen) {
+        $settingsErrors[] = 'Il torneo è iniziato: solo lo staff può modificare logo e colore.';
+    } else {
+        try {
+            $pdo->beginTransaction();
+            $lock = $pdo->prepare('SELECT * FROM squadre WHERE id = ? AND id_capitano = ? FOR UPDATE');
+            $lock->execute([$squadraRow['id'], $idCapitano]);
+            $lockedTeam = $lock->fetch();
+            if (!$lockedTeam || !team_captain_can_edit($pdo, $lockedTeam)) throw new RuntimeException('Il torneo è iniziato: solo lo staff può modificare logo e colore.');
+            $color = (string) ($_POST['colore'] ?? '');
+            if (!preg_match('/^#[0-9a-fA-F]{6}$/D', $color)) throw new RuntimeException('Colore non valido.');
+            $logo = team_logo_upload($_FILES['team_logo'] ?? []);
+            $logo = $logo ?? (!empty($_POST['remove_logo']) ? null : $lockedTeam['logo_url']);
+            $pdo->prepare('UPDATE squadre SET colore = ?, logo_url = ? WHERE id = ? AND id_capitano = ?')->execute([$color, $logo, $squadraRow['id'], $idCapitano]);
+            $pdo->commit();
+            $squadraRow['colore'] = $color;
+            $squadraRow['logo_url'] = $logo;
+            $settingsSuccess = 'Logo e colore aggiornati.';
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            $settingsErrors[] = ($e instanceof RuntimeException && !($e instanceof PDOException)) ? $e->getMessage() : 'Impossibile salvare logo e colore.';
+        }
+    }
 }
 
 $giocatori = [];
@@ -60,6 +93,21 @@ require_once __DIR__ . '/_header.php';
 <?php if (!$squadraRow): ?>
   <div class="alert alert-info">Nessuna squadra associata al tuo account. Completa la registrazione per iniziare.</div>
 <?php else: ?>
+
+  <?php foreach ($settingsErrors as $error): ?><div class="alert alert-error" role="alert"><?= htmlspecialchars($error) ?></div><?php endforeach; ?>
+  <?php if ($settingsSuccess): ?><div class="alert alert-success" role="status"><?= htmlspecialchars($settingsSuccess) ?></div><?php endif; ?>
+  <form method="post" enctype="multipart/form-data" class="admin-form captain-panel" style="margin-bottom:2rem;">
+    <h2>Logo e colore squadra</h2>
+    <?php if (!$settingsOpen): ?><p role="status">Il torneo è iniziato: per modificare logo, colore o numeri di maglia contatta lo staff.</p><?php endif; ?>
+    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(capitano_csrf_token()) ?>">
+    <fieldset <?= !$settingsOpen ? 'disabled' : '' ?>>
+      <div class="form-group"><label for="team-color">Colore squadra</label><input id="team-color" type="color" name="colore" value="<?= htmlspecialchars($squadraRow['colore']) ?>"></div>
+      <?php $teamLogo = $squadraRow['logo_url']; require __DIR__ . '/../shared/team_logo_fields.php'; ?>
+      <button type="submit" class="btn btn-gold">Salva logo e colore</button>
+    </fieldset>
+    <a class="btn btn-outline" href="<?= SITE_URL ?>/capitano/giocatori.php">Gestisci numeri di maglia</a>
+  </form>
+
   <div class="stat-grid captain-overview-grid">
     <div class="stat-card">
       <div class="stat-num"><?= htmlspecialchars((string) ($squadraRow['numero_giocatori_previsto'] ?? 0)) ?></div>

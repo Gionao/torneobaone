@@ -223,5 +223,6 @@ function toggleStation() {
 roleSel.addEventListener('change', toggleStation);
 toggleStation();
 </script>
+<script src="<?= htmlspecialchars(SITE_URL) ?>/assets/js/password-toggle.js" defer></script>
 </body>
 </html>
