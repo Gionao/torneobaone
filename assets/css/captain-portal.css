@@ -108,7 +108,9 @@ body.captain-signup-flow .required-note { color: #c1cbd5; font-size: .9rem; }
 @media (min-width: 40rem) {
   body.captain-portal .captain-overview-grid { grid-template-columns: repeat(3, minmax(0,1fr)); gap: .8rem; }
   body.captain-portal .player-add-form { grid-template-columns: repeat(3, minmax(0,1fr)); align-items: end; gap: 1rem; }
+  body.captain-portal .player-add-form .required-note { grid-column: 1 / -1; margin: 0; }
   body.captain-portal .player-add-form .form-group { margin: 0; }
+  body.captain-portal .player-add-form > button[type="submit"] { grid-column: 1 / -1; justify-self: end; }
 }
 
 @media (min-width: 64rem) {
