@@ -58,8 +58,8 @@ $altreProssime = array_values(array_filter($prossime, static function (array $pa
     return !$partitaInEvidenza || (int)$partita['id'] !== (int)$partitaInEvidenza['id'];
 }));
 
-// Data fine torneo per countdown (modifica se necessario)
-$data_torneo = '2027-07-12 21:00:00';
+// Nessun target ufficiale coerente con l'edizione pubblicata è disponibile.
+$data_torneo = '2027-07-12T19:00:00+01:00'; // Formato dataora: '2027-07-12T21:00:00+01:00';
 
 // Usa la foto solo se è selezionata in config e il file esiste sotto assets/img/.
 $heroBackgroundMode = HERO_BACKGROUND_MODE === 'image' ? 'image' : 'graphic';
@@ -111,7 +111,10 @@ if ($heroBackgroundMode === 'image') {
 
     <!-- COUNTDOWN -->
     <div class="countdown animate-fade delay-2" id="countdown"
-         data-target="<?= $data_torneo ?>">
+         data-target="<?= htmlspecialchars($data_torneo, ENT_QUOTES, 'UTF-8') ?>">
+      <?php if ($data_torneo === ''): ?>
+      <span>Data del torneo da confermare</span>
+      <?php else: ?>
       <div class="cd-box"><span class="cd-num" id="cd-days">--</span><span class="cd-lbl">Giorni</span></div>
       <div class="cd-sep">:</div>
       <div class="cd-box"><span class="cd-num" id="cd-hours">--</span><span class="cd-lbl">Ore</span></div>
@@ -119,6 +122,7 @@ if ($heroBackgroundMode === 'image') {
       <div class="cd-box"><span class="cd-num" id="cd-mins">--</span><span class="cd-lbl">Minuti</span></div>
       <div class="cd-sep">:</div>
       <div class="cd-box"><span class="cd-num" id="cd-secs">--</span><span class="cd-lbl">Secondi</span></div>
+      <?php endif; ?>
     </div>
 
     <div class="hero-actions animate-fade delay-3">

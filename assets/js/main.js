@@ -38,6 +38,10 @@
   if (!el) return;
 
   const target = new Date(el.dataset.target).getTime();
+  if (!Number.isFinite(target)) {
+    el.textContent = 'Data del torneo da confermare';
+    return;
+  }
 
   function pad(n) { return String(n).padStart(2, '0'); }
 
@@ -45,8 +49,8 @@
     const diff = target - Date.now();
 
     if (diff <= 0) {
-      el.innerHTML = '<span style="color:var(--gold);font-family:\'Barlow Condensed\',sans-serif;font-size:1.4rem;letter-spacing:.1em">🏆 TORNEO IN CORSO!</span>';
-      return;
+      el.textContent = 'Data del torneo raggiunta';
+      return false;
     }
 
     const days  = Math.floor(diff / 86400000);
@@ -64,10 +68,14 @@
       seconds.classList.remove('is-ticking');
       requestAnimationFrame(() => seconds.classList.add('is-ticking'));
     }
+    return true;
   }
 
-  tick();
-  setInterval(tick, 1000);
+  if (tick()) {
+    const interval = window.setInterval(() => {
+      if (!tick()) window.clearInterval(interval);
+    }, 1000);
+  }
 })();
 
 /* ── Featured next match countdown ───────────────────────── */
