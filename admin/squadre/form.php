@@ -6,9 +6,12 @@ require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/db.php';
 require_tournament_capability('torneo.teams');
 require_once __DIR__ . '/../../includes/team_settings.php';
+require_once __DIR__ . '/../../includes/registration_workflow.php';
 
 $pdo = db();
 $id  = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: null;
+
+if (!$id) { $_SESSION['flash']=['type'=>'error','text'=>'Le nuove squadre si iscrivono tramite il capitano o un invito amministrativo.']; header('Location: ../iscrizioni/index.php'); exit; }
 
 $squadra = null;
 if ($id) {
@@ -34,7 +37,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($errors)) {
       try {
-        $pdo->beginTransaction();
+        registration_begin($pdo);
         if ($id) {
             $lock = $pdo->prepare('SELECT id FROM squadre WHERE id = ? FOR UPDATE');
             $lock->execute([$id]);

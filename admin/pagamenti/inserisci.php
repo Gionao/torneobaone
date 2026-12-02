@@ -52,7 +52,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$errors) {
         try {
-            $pdo->beginTransaction();
+            registration_begin($pdo);
+            registration_lock_team($pdo,$idSquadra);
             $insert = $pdo->prepare('INSERT INTO transazioni (id_squadra, importo, id_metodo_pagamento, data_pagamento, stato, note, id_organizzatore) VALUES (?, ?, ?, ?, ?, ?, ?)');
             $insert->execute([
                 $idSquadra,

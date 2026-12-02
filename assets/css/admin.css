@@ -254,6 +254,11 @@
 
 .form-actions { display: flex; gap: .8rem; margin-top: 1.5rem; flex-wrap: wrap; }
 
+.form-group.team-logo-field small { display: block; margin-top: .5rem; color: var(--muted); }
+.form-group.team-logo-field .team-logo-remove { display: flex; align-items: center; gap: .65rem; margin: 1rem 0 0; text-transform: none; letter-spacing: 0; cursor: pointer; }
+.form-group.team-logo-field .team-logo-remove input[type="checkbox"] { flex: 0 0 20px; width: 20px; height: 20px; min-height: 20px; margin: 0; padding: 0; accent-color: var(--gold); }
+.form-group.team-logo-field input[type="file"]::file-selector-button { margin-right: .75rem; padding: .5rem .75rem; border: 0; border-radius: 4px; background: var(--gold); color: var(--navy); font: inherit; cursor: pointer; }
+
 /* Alert messages */
 .alert {
   padding: .8rem 1.1rem;
@@ -327,3 +332,12 @@
   .player-table .row-actions form { flex:1 1 0; min-width:0; }
   .player-table .row-actions button { width:100%; min-height:44px; padding:.55rem .4rem; white-space:normal; }
 }
+
+.registration-person-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; }
+.registration-person-grid .form-group { min-width:0; }
+.consent-fields { min-width:0; padding:1rem; margin:1rem 0; border:1px solid rgba(201,168,76,.25); border-radius:8px; }
+.consent-fields legend { float:none; width:auto; padding:0 .4rem; font-size:1.15rem; }
+.consent-fields .check-item, .registration-check { display:flex; align-items:flex-start; gap:.65rem; margin:.75rem 0; }
+.consent-fields .check-item input, .registration-check input { flex:0 0 20px; width:20px; height:20px; min-height:20px; margin:.15rem 0 0; padding:0; accent-color:var(--gold); }
+.consent-fields[hidden], #minor-paper-note[hidden] { display:none; }
+@media (max-width:640px) { .registration-person-grid { grid-template-columns:1fr; } }

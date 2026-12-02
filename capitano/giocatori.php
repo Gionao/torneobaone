@@ -9,6 +9,7 @@ require_once __DIR__ . '/../includes/mailer.php';
 require_once __DIR__ . '/../includes/iscrizione_helper.php';
 
 require_once __DIR__ . '/../includes/team_settings.php';
+require_once __DIR__ . '/../includes/registration_staff.php';
 
 require_capitano();
 
@@ -32,126 +33,35 @@ $success = '';
 $shareUrl = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    if (!isset($_POST['csrf_token']) || !hash_equals($_SESSION['capitano_csrf_token'] ?? '', $_POST['csrf_token'])) {
-        $errors[] = 'Token di sicurezza non valido.';
-    } else {
-        $action = (string) ($_POST['action'] ?? 'add');
-        if ($action === 'save_numbers') {
-            if ($numbersDisabled) {
-                $errors[] = 'Il torneo è iniziato: solo lo staff può modificare i numeri di maglia.';
-            } else {
-                try {
-                    $pdo->beginTransaction();
-                    $lock = $pdo->prepare('SELECT * FROM squadre WHERE id = ? AND id_capitano = ? FOR UPDATE');
-                    $lock->execute([$squadraRow['id'], $idCapitano]);
-                    $lockedTeam = $lock->fetch();
-                    if (!$lockedTeam || !team_captain_can_edit($pdo, $lockedTeam)) throw new RuntimeException('Modifiche non consentite.');
-                    team_save_numbers($pdo, $lockedTeam, (array) ($_POST['numbers'] ?? []));
-                    $pdo->commit();
-                    $squadraRow['numero_maglia_capitano'] = team_jersey_number($_POST['numbers']['capitano'] ?? '');
-                    $success = 'Numeri di maglia aggiornati.';
-                } catch (Throwable $e) {
-                    if ($pdo->inTransaction()) $pdo->rollBack();
-                    $errors[] = ($e instanceof RuntimeException && !($e instanceof PDOException)) ? $e->getMessage() : 'Impossibile salvare i numeri di maglia.';
-                }
-            }
-        } elseif ($action === 'delete') {
-            $id = (int) ($_POST['id_giocatore'] ?? 0);
-            $del = $pdo->prepare('DELETE FROM giocatori WHERE id = ? AND id_squadra = ?');
-            $del->execute([$id, (int) $squadraRow['id']]);
-            $success = $del->rowCount() ? 'Giocatore eliminato.' : 'Giocatore non trovato.';
-        } elseif ($action === 'copy_link') {
-            $id = (int) ($_POST['id_giocatore'] ?? 0);
-            $player = $pdo->prepare('SELECT id, nome, email FROM giocatori WHERE id = ? AND id_squadra = ? LIMIT 1');
-            $player->execute([$id, (int) $squadraRow['id']]);
-            $playerRow = $player->fetch();
-            if ($playerRow) {
-                $pdo->prepare('UPDATE token_verifica SET invalidato_at = NOW() WHERE tipo = "invito_giocatore" AND id_giocatore = ? AND usato_at IS NULL AND invalidato_at IS NULL')->execute([$id]);
-                $newToken = create_verification_token($pdo, 'invito_giocatore', $idCapitano, $id, null, 168);
-                if ($newToken) {
-                    $shareUrl = build_site_link('/iscrizione/giocatore.php', $newToken);
-                    $success = 'Link pronto da copiare e condividere.';
-                }
-            }
-        } elseif ($action === 'resend_parent') {
-            $id = (int) ($_POST['id_giocatore'] ?? 0);
-            $parentStmt = $pdo->prepare('SELECT p.id, p.nome, p.cognome, p.email, g.nome AS nome_giocatore, g.cognome AS cognome_giocatore FROM genitori p JOIN giocatori g ON g.id = p.id_giocatore WHERE g.id = ? AND g.id_squadra = ? LIMIT 1');
-            $parentStmt->execute([$id, (int) $squadraRow['id']]);
-            $parent = $parentStmt->fetch();
-            if (!$parent) {
-                $errors[] = 'Non sono stati trovati i dati del genitore per questo giocatore.';
-            } else {
-                invalidate_previous_tokens($pdo, 'consenso_genitore', null, (int) $parent['id']);
-                $parentToken = create_verification_token($pdo, 'consenso_genitore', null, $id, (int) $parent['id'], 72);
-                if ($parentToken) {
-                    $parentLink = build_site_link('/iscrizione/conferma-genitore.php', $parentToken);
-                    $parentBody = build_email_template(
-                        'Conferma iscrizione minorenne',
-                        "Buongiorno {$parent['nome']} {$parent['cognome']},\n\ncompleta l'iscrizione di {$parent['nome_giocatore']} {$parent['cognome_giocatore']} al torneo.",
-                        'Completa iscrizione',
-                        $parentLink,
-                        'Il link scade tra 72 ore.'
-                    );
-                    if (send_email((string) $parent['email'], 'Conferma iscrizione minorenne', $parentBody)) {
-                        $success = 'Nuovo link di approvazione inviato al genitore.';
-                    } else {
-                        $errors[] = 'Non è stato possibile inviare la mail al genitore. Riprova più tardi.';
-                    }
-                } else {
-                    $errors[] = 'Non è stato possibile creare un nuovo link per il genitore.';
-                }
-            }
-        } else {
-        $nome = trim((string) ($_POST['nome'] ?? ''));
-        $cognome = trim((string) ($_POST['cognome'] ?? ''));
-        $email = trim(strtolower((string) ($_POST['email'] ?? '')));
-        if ($nome === '' || $cognome === '' || $email === '') {
-          $errors[] = 'Nome, cognome ed email sono obbligatori.';
-        } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-          $errors[] = 'Inserisci un indirizzo email valido.';
-        }
-
-        if (!$errors) {
-          $duplicate = $pdo->prepare('SELECT id FROM giocatori WHERE LOWER(TRIM(nome)) = LOWER(TRIM(?)) AND LOWER(TRIM(cognome)) = LOWER(TRIM(?)) AND LOWER(TRIM(email)) = LOWER(TRIM(?)) LIMIT 1');
-          $duplicate->execute([$nome, $cognome, $email]);
-          if ($duplicate->fetch()) {
-              $errors[] = 'Questo giocatore (nome, cognome ed email) è già presente nel sistema.';
-          }
-        }
-        if (!$errors) {
-          $count = $pdo->prepare('SELECT COUNT(*) FROM giocatori WHERE id_squadra = ?');
-          $count->execute([$squadraRow['id']]);
-          if ((int) $count->fetchColumn() >= 9) {
-            $errors[] = 'La squadra ha già raggiunto il massimo di 9 giocatori.';
-          } else {
-            $stmt = $pdo->prepare('INSERT INTO giocatori (id_squadra, nome, cognome, email, stato_iscrizione) VALUES (?, ?, ?, ?, "non_registrato")');
-            $stmt->execute([$squadraRow['id'], $nome, $cognome, $email]);
-            $idGiocatore = (int) $pdo->lastInsertId();
-
-            $token = create_verification_token($pdo, 'invito_giocatore', $idCapitano, $idGiocatore, null, 168);
-            if ($token !== null) {
-              $url = build_site_link('/iscrizione/giocatore.php', $token);
-              $body = build_email_template(
-                'Invito iscrizione',
-                "Ciao {$nome},\n\nsei stato invitato a completare la tua iscrizione al torneo. Clicca sul pulsante qui sotto per aprire il modulo.",
-                'Completa l’iscrizione',
-                $url,
-                'Il link scade tra 7 giorni.',
-                'Se non hai richiesto questo invito, puoi ignorare questa email.'
-              );
-              $sent = send_email($email, 'Invito iscrizione', $body);
-              $success = $sent ? 'Giocatore aggiunto e invito inviato.' : 'Giocatore aggiunto. Non è stato possibile inviare l’email: puoi copiare il link dalla lista.';
-            } else {
-              $errors[] = 'Impossibile generare il link di invito.';
-            }
-        }
-            }
-        }
-    }
-
+    try {
+        if (!capitano_csrf_verify()) throw new RegistrationError('Token di sicurezza non valido.');
+        $action=(string)($_POST['action'] ?? 'add'); $id=(int)($_POST['id_giocatore'] ?? 0);
+        if ($action==='save_numbers') {
+            registration_transaction($pdo,function () use($pdo,$squadraRow,$idCapitano) {
+                [$team]=registration_lock_team($pdo,(int)$squadraRow['id']);
+                if ((int)$team['id_capitano']!==$idCapitano || !team_captain_can_edit($pdo,$team)) throw new RegistrationError('Il torneo è iniziato: solo lo staff può modificare i numeri.');
+                team_save_numbers($pdo,$team,(array)($_POST['numbers'] ?? []));
+            });
+            $success='Numeri di maglia aggiornati.';
+        } elseif ($action==='delete') {
+            registration_transaction($pdo,function () use($pdo,$squadraRow,$id) {
+                [$team,$t]=registration_lock_team($pdo,(int)$squadraRow['id']); registration_assert_open($t,$team);
+                registration_withdraw_locked($pdo,$team,$id); registration_refresh_team($pdo,(int)$team['id']);
+            });
+            $success='Giocatore ritirato. Lo storico e i consensi sono conservati.';
+        } elseif (in_array($action,['copy_link','resend_parent','resend'],true)) {
+            $shareUrl=registration_resend_player($pdo,$id,$idCapitano,null,$action==='copy_link') ?? '';
+            $success='Invio richiesto. Per un minorenne il riepilogo include il modulo cartaceo.';
+        } elseif ($action==='add') {
+            $result=registration_invite_player($pdo,(int)$squadraRow['id'],$idCapitano,$_POST,(int)($_POST['sostituisce_id'] ?? 0) ?: null);
+            $shareUrl=$result['url']; $success='Giocatore invitato. Il capitano è incluso nel limite di 10 partecipanti.';
+        } else throw new RegistrationError('Azione non valida.');
+        $delivery=registration_dispatch_outbox($pdo);
+        if ($delivery['errori']) $errors[]='Alcune email non sono state inviate. Lo staff può riprovare dalla coda email.';
+    } catch (Throwable $e) { $errors[]=registration_error($e); }
 }
 
-$giocatori = $pdo->prepare('SELECT * FROM giocatori WHERE id_squadra = ? ORDER BY cognome, nome');
+$giocatori = $pdo->prepare('SELECT * FROM giocatori WHERE id_squadra = ? AND stato_iscrizione<>"annullato" ORDER BY cognome, nome');
 $giocatori->execute([$squadraRow['id']]);
 $rows = $giocatori->fetchAll();
 
@@ -161,7 +71,7 @@ require_once __DIR__ . '/_header.php';
 
 <div class="admin-page-header">
   <h1>Giocatori</h1>
-  <p>Aggiungi i giocatori iniziali e genera i link di invito.</p>
+  <p>Rosa da 8 a 10 partecipanti, incluso il capitano. I ritiri conservano lo storico.</p><a class="btn btn-outline" href="profilo-giocatore.php">Completa la tua iscrizione come capitano</a>
 </div>
 
 <?php if ($errors): foreach ($errors as $error): ?>
@@ -195,7 +105,8 @@ require_once __DIR__ . '/_header.php';
     <label for="player_email">Email <span class="required-mark" aria-hidden="true">*</span></label>
   <input id="player_email" type="email" name="email" value="<?= $success ? '' : htmlspecialchars($_POST['email'] ?? '') ?>" required>
   </div>
-  <button type="submit" class="btn btn-gold">Aggiungi giocatore</button>
+  <div class="form-group" style="grid-column:1/-1;"><label for="replace-player">Sostituzione (facoltativa)</label><select name="sostituisce_id" id="replace-player"><option value="">Aggiungi senza sostituire</option><?php foreach ($rows as $old): if ($old['id_capitano_account']) continue; ?><option value="<?= (int)$old['id'] ?>"><?= htmlspecialchars($old['nome'].' '.$old['cognome']) ?></option><?php endforeach; ?></select></div>
+  <button type="submit" class="btn btn-gold">Invita giocatore</button>
 </form>
 
 <div class="admin-form captain-panel">
@@ -213,24 +124,14 @@ require_once __DIR__ . '/_header.php';
             <td data-label="Giocatore"><?= htmlspecialchars(($row['nome'] ?? '') . ' ' . ($row['cognome'] ?? '')) ?></td>
             <td data-label="Stato"><span class="state-pill <?= ($row['stato_iscrizione'] ?? '') === 'completo' ? 'ok' : (($row['stato_iscrizione'] ?? '') === 'in_attesa_genitore' ? 'parent-wait' : '') ?>"><?= htmlspecialchars(etichetta_stato_iscrizione((string) ($row['stato_iscrizione'] ?? 'non_registrato'))) ?></span></td>
             <td data-label="Invito e azioni">
-              <?php
-                $tokenRow = $pdo->prepare('SELECT token FROM token_verifica WHERE tipo = "invito_giocatore" AND id_giocatore = ? AND usato_at IS NULL AND invalidato_at IS NULL AND scadenza > NOW() ORDER BY created_at DESC LIMIT 1');
-                $tokenRow->execute([$row['id']]);
-                $tokenVal = $tokenRow->fetchColumn();
-                $parentRow = $pdo->prepare('SELECT id FROM genitori WHERE id_giocatore = ? LIMIT 1');
-                $parentRow->execute([$row['id']]);
-                $hasParent = (bool) $parentRow->fetchColumn();
-              ?>
-              <?php if ($tokenVal): ?>
-                <span class="empty-msg">Link disponibile tramite “Copia link”.</span>
-              <?php else: ?>
-                <span class="empty-msg">Nessun link attivo</span>
-              <?php endif; ?>
+              <?php if (!empty($row['id_capitano_account'])): ?><a class="btn btn-outline" href="profilo-giocatore.php">La tua iscrizione</a><?php else: ?>
               <div class="row-actions">
                 <form method="post"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['capitano_csrf_token'] ?? capitano_csrf_token()) ?>"><input type="hidden" name="action" value="copy_link"><input type="hidden" name="id_giocatore" value="<?= (int) $row['id'] ?>"><button class="btn btn-outline" type="submit">Copia link</button></form>
-                <?php if ($hasParent && ($row['stato_iscrizione'] ?? '') === 'in_attesa_genitore'): ?><form method="post"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['capitano_csrf_token'] ?? capitano_csrf_token()) ?>"><input type="hidden" name="action" value="resend_parent"><input type="hidden" name="id_giocatore" value="<?= (int) $row['id'] ?>"><button class="btn btn-outline" type="submit">Reinvia al genitore</button></form><?php endif; ?>
-                <form method="post" onsubmit="return confirm('Eliminare questo giocatore?')"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['capitano_csrf_token'] ?? capitano_csrf_token()) ?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id_giocatore" value="<?= (int) $row['id'] ?>"><button class="btn btn-danger" type="submit">Elimina</button></form>
+                <form method="post"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars(capitano_csrf_token()) ?>"><input type="hidden" name="action" value="resend"><input type="hidden" name="id_giocatore" value="<?= (int)$row['id'] ?>"><button class="btn btn-outline">Reinvia verifica e riepilogo</button></form>
+                <?php if ($row['eta_iscrizione']!==null && (int)$row['eta_iscrizione']<18): ?><a class="btn btn-outline" href="<?= SITE_URL ?>/iscrizione/modulo-genitore.php?id=<?= (int)$row['id'] ?>">Scarica modulo genitore</a><?php endif; ?>
+                <form method="post" onsubmit="return confirm('Ritirare questo giocatore? Lo storico resta conservato.')"><input type="hidden" name="csrf_token" value="<?= htmlspecialchars(capitano_csrf_token()) ?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="id_giocatore" value="<?= (int)$row['id'] ?>"><button class="btn btn-danger">Ritira</button></form>
               </div>
+              <?php endif; ?>
             </td>
           </tr>
         <?php endforeach; ?>

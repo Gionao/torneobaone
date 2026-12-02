@@ -3,7 +3,7 @@
 
 declare(strict_types=1);
 
-require_once __DIR__ . '/db.php';
+require_once __DIR__ . '/registration_workflow.php';
 
 function get_active_torneo_start_date(PDO $pdo): ?string
 {
@@ -53,107 +53,19 @@ function ricalcola_stato_pagamento(PDO $pdo, int $idSquadra): void
 
     $upd = $pdo->prepare('UPDATE squadre SET stato_pagamento = ? WHERE id = ?');
     $upd->execute([$stato, $idSquadra]);
+    registration_refresh_team($pdo,$idSquadra);
 }
 
 function ricalcola_stato_squadra(PDO $pdo, int $idSquadra): void
 {
-    $stmt = $pdo->prepare('SELECT COUNT(*) AS tot, SUM(CASE WHEN stato_iscrizione = "completo" THEN 1 ELSE 0 END) AS completi FROM giocatori WHERE id_squadra = ? AND stato_iscrizione <> "annullato"');
-    $stmt->execute([$idSquadra]);
-    $row = $stmt->fetch();
-
-    $tot = (int) ($row['tot'] ?? 0);
-    $completi = (int) ($row['completi'] ?? 0);
-
-    if ($tot === 0) {
-        $stato = 'bozza';
-    } elseif ($tot > 0 && $tot === $completi) {
-        $stato = 'completa';
-    } else {
-        $stato = 'in_corso';
-    }
-
-    $upd = $pdo->prepare('UPDATE squadre SET stato_iscrizione = ? WHERE id = ?');
-    $upd->execute([$stato, $idSquadra]);
+    registration_refresh_team($pdo,$idSquadra);
 }
 
 function avanza_stato_giocatore(PDO $pdo, int $idGiocatore): void
 {
-    $select = 'SELECT g.* FROM giocatori g INNER JOIN squadre s ON s.id = g.id_squadra WHERE g.id = ? LIMIT 1';
-    $columns = [];
-    if (table_has_column($pdo, 'squadre', 'id_capitano')) {
-        $columns[] = 's.id_capitano';
-    }
-    if (table_has_column($pdo, 'squadre', 'id_torneo')) {
-        $columns[] = 's.id_torneo';
-    }
-    if (!empty($columns)) {
-        $select = 'SELECT g.*, ' . implode(', ', $columns) . ' FROM giocatori g INNER JOIN squadre s ON s.id = g.id_squadra WHERE g.id = ? LIMIT 1';
-    }
-
-    $stmt = $pdo->prepare($select);
-    $stmt->execute([$idGiocatore]);
-    $giocatore = $stmt->fetch();
-
-    if (!$giocatore) {
-        return;
-    }
-
-    $dataInizio = get_active_torneo_start_date($pdo);
-    $stato = 'invitato';
-    $verifiedStmt = $pdo->prepare('SELECT id FROM token_verifica WHERE tipo = "email_verifica" AND id_giocatore = ? AND usato_at IS NOT NULL LIMIT 1');
-    $verifiedStmt->execute([$idGiocatore]);
-    $emailVerificata = (bool) $verifiedStmt->fetchColumn();
-    $parentStmt = $pdo->prepare('SELECT id FROM genitori WHERE id_giocatore = ? LIMIT 1');
-    $parentStmt->execute([$idGiocatore]);
-    $parent = $parentStmt->fetch();
-
-    if (!empty($giocatore['email'])) {
-        $tokenExists = $pdo->prepare('SELECT id FROM token_verifica WHERE tipo = "email_verifica" AND id_giocatore = ? AND usato_at IS NULL AND invalidato_at IS NULL AND scadenza > NOW() LIMIT 1');
-        $tokenExists->execute([$idGiocatore]);
-
-        if ($tokenExists->fetch()) {
-            $stato = 'email_da_verificare';
-        } else {
-            $stato = 'invitato';
-        }
-    }
-
-    $richiedeConsensoGenitore = $parent || (
-        !empty($giocatore['email'])
-        && !empty($giocatore['data_nascita'])
-        && is_minorenne($giocatore['data_nascita'], $dataInizio)
-    );
-    if ($richiedeConsensoGenitore) {
-        if (!$emailVerificata) {
-            $stato = 'email_da_verificare';
-        } elseif ($parent) {
-            $consentStmt = $pdo->prepare('SELECT COUNT(DISTINCT c.id_documento) FROM consensi c JOIN documenti d ON d.id = c.id_documento JOIN tipi_documento t ON t.id = d.id_tipo WHERE c.id_genitore = ? AND t.codice IN ("privacy", "regolamento")');
-            $consentStmt->execute([(int) $parent['id']]);
-            $stato = (int) $consentStmt->fetchColumn() >= 2 ? 'completo' : 'in_attesa_genitore';
-        } else {
-            $stato = 'in_attesa_genitore';
-        }
-    }
-
-    if (
-        $emailVerificata
-        && !$parent
-        && !empty($giocatore['email'])
-        && !empty($giocatore['telefono'])
-        && !empty($giocatore['data_nascita'])
-        && !empty($giocatore['indirizzo'])
-        && !is_minorenne($giocatore['data_nascita'], $dataInizio)
-    ) {
-        $stato = 'completo';
-    }
-
-    $upd = $pdo->prepare('UPDATE giocatori SET stato_iscrizione = ? WHERE id = ?');
-    $upd->execute([$stato, $idGiocatore]);
-
-    $idSquadra = (int) ($giocatore['id_squadra'] ?? 0);
-    if ($idSquadra > 0) {
-        ricalcola_stato_squadra($pdo, $idSquadra);
-    }
+    registration_refresh_player($pdo,$idGiocatore);
+    $stmt=$pdo->prepare('SELECT id_squadra FROM giocatori WHERE id=?'); $stmt->execute([$idGiocatore]);
+    if ($id=$stmt->fetchColumn()) registration_refresh_team($pdo,(int)$id);
 }
 
 function registra_consenso(PDO $pdo, string $codiceDocumento, string $soggetto, int $idSoggetto, string $ip, string $userAgent): void

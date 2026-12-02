@@ -48,7 +48,8 @@
 
     <div class="footer-bottom">
       <p>&copy; <?= date('Y') ?> Patronato San Lorenzo · Baone</p>
-      <p class="footer-credit">Sito realizzato da Giona Davide</p>
+      <p class="footer-credit">Sito realizzato da <a href="https://instagram.com/davide_giona" target="_blank" rel="noopener">Davide Giona</a></p>
+      <a class="footer-version" href="<?= SITE_URL ?>/admin">Admin</a>
     </div>
   </div>
 </footer>

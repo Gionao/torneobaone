@@ -40,7 +40,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (!$errors) {
         try {
-            $pdo->beginTransaction();
+            registration_begin($pdo);
+            $lockTeams=array_unique([(int)$transazione['id_squadra'],$idSquadra]); sort($lockTeams);
+            foreach ($lockTeams as $lockTeamId) registration_lock_team($pdo,$lockTeamId);
             $lock = $pdo->prepare('SELECT id, id_squadra, importo, stato, id_metodo_pagamento, data_pagamento FROM transazioni WHERE id = ? FOR UPDATE');
             $lock->execute([$id]);
             $before = $lock->fetch();

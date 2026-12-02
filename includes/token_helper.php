@@ -49,7 +49,8 @@ function consume_token(PDO $pdo, string $token): bool
 {
     $hashed = hash_token($token);
     $stmt = $pdo->prepare('UPDATE token_verifica SET usato_at = NOW() WHERE token = ? AND usato_at IS NULL AND invalidato_at IS NULL AND scadenza > NOW() LIMIT 1');
-    return $stmt->execute([$hashed]);
+    $stmt->execute([$hashed]);
+    return $stmt->rowCount() === 1;
 }
 
 function invalidate_previous_tokens(PDO $pdo, string $tipo, ?int $idGiocatore = null, ?int $idGenitore = null): void
