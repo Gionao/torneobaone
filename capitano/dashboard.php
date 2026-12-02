@@ -55,7 +55,7 @@ $giocatori = [];
 $giocatoriCompletati = 0;
 $giocatoriInAttesaVerifica = 0;
 if ($squadraRow) {
-    $stmt = $pdo->prepare('SELECT * FROM giocatori WHERE id_squadra = ? ORDER BY cognome, nome');
+    $stmt = $pdo->prepare('SELECT * FROM giocatori WHERE id_squadra = ? AND stato_iscrizione<>"annullato" ORDER BY cognome, nome');
     $stmt->execute([$squadraRow['id']]);
     $giocatori = $stmt->fetchAll();
     $giocatoriCompletati = count(array_filter($giocatori, static fn(array $g): bool => ($g['stato_iscrizione'] ?? '') === 'completo'));
@@ -83,7 +83,7 @@ require_once __DIR__ . '/_header.php';
 
 <div class="admin-page-header">
   <h1>Dashboard Capitano</h1>
-  <p>Gestisci la tua squadra, i giocatori e i pagamenti.</p>
+  <p>Gestisci la tua squadra, i giocatori e i pagamenti.</p><a class="btn btn-outline" href="profilo-giocatore.php">La tua iscrizione come capitano</a>
 </div>
 
 <?php if (!empty($_GET['nuova_squadra'])): ?>
@@ -96,16 +96,18 @@ require_once __DIR__ . '/_header.php';
 
   <?php foreach ($settingsErrors as $error): ?><div class="alert alert-error" role="alert"><?= htmlspecialchars($error) ?></div><?php endforeach; ?>
   <?php if ($settingsSuccess): ?><div class="alert alert-success" role="status"><?= htmlspecialchars($settingsSuccess) ?></div><?php endif; ?>
-  <form method="post" enctype="multipart/form-data" class="admin-form captain-panel" style="margin-bottom:2rem;">
+  <form method="post" enctype="multipart/form-data" class="admin-form captain-panel team-settings-form" style="margin-bottom:2rem;">
     <h2>Logo e colore squadra</h2>
     <?php if (!$settingsOpen): ?><p role="status">Il torneo è iniziato: per modificare logo, colore o numeri di maglia contatta lo staff.</p><?php endif; ?>
     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(capitano_csrf_token()) ?>">
     <fieldset <?= !$settingsOpen ? 'disabled' : '' ?>>
       <div class="form-group"><label for="team-color">Colore squadra</label><input id="team-color" type="color" name="colore" value="<?= htmlspecialchars($squadraRow['colore']) ?>"></div>
       <?php $teamLogo = $squadraRow['logo_url']; require __DIR__ . '/../shared/team_logo_fields.php'; ?>
-      <button type="submit" class="btn btn-gold">Salva logo e colore</button>
     </fieldset>
-    <a class="btn btn-outline" href="<?= SITE_URL ?>/capitano/giocatori.php">Gestisci numeri di maglia</a>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-gold" <?= !$settingsOpen ? 'disabled' : '' ?>>Salva logo e colore</button>
+      <a class="btn btn-outline" href="<?= SITE_URL ?>/capitano/giocatori.php">Gestisci numeri di maglia</a>
+    </div>
   </form>
 
   <div class="stat-grid captain-overview-grid">

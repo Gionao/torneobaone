@@ -1,51 +1,20 @@
 <?php
 declare(strict_types=1);
 
-require_once __DIR__ . '/../includes/config.php';
-require_once __DIR__ . '/../includes/db.php';
-require_once __DIR__ . '/../includes/mailer.php';
-require_once __DIR__ . '/../includes/token_helper.php';
-
+require_once __DIR__ . '/../includes/auth_capitano.php';
+require_once __DIR__ . '/../includes/registration_actions.php';
+capitano_session_start_secure();
 $errors = [];
 $success = '';
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $email = trim(strtolower((string) ($_POST['email'] ?? '')));
-
-    if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $errors[] = 'Inserisci un indirizzo email valido.';
-    } else {
+    try {
+        if (!capitano_csrf_verify()) throw new RegistrationError('La sessione del modulo è scaduta. Ricarica la pagina e riprova.');
         $pdo = db();
-        $stmt = $pdo->prepare('SELECT id, nome, cognome, email_verificata_at FROM capitani WHERE email = ? LIMIT 1');
-        $stmt->execute([$email]);
-        $capitano = $stmt->fetch();
-
-        if ($capitano && empty($capitano['email_verificata_at'])) {
-            $token = create_verification_token($pdo, 'email_verifica', (int) $capitano['id'], null, null, 72);
-            if ($token) {
-                $verificationLink = build_site_link('/capitano/verifica-email.php', $token);
-                $body = build_email_template(
-                    'Verifica il tuo account',
-                    "Ciao {$capitano['nome']} {$capitano['cognome']},\n\nRichiedi un nuovo link per verificare il tuo account e completare l'accesso all'area capitano.",
-                    'Verifica il tuo account',
-                    $verificationLink,
-                    'Il link scade tra 72 ore.',
-                    'Se non hai richiesto questa verifica, puoi ignorare questa email.'
-                );
-                $failureReason = null;
-                if (!send_email($email, 'Verifica il tuo account', $body, $failureReason)) {
-                    $errors[] = $failureReason ?: 'Non è stato possibile inviare la mail di verifica. Riprova più tardi.';
-                }
-            } else {
-                $errors[] = 'Non è stato possibile creare il link di verifica. Riprova più tardi.';
-            }
-            if (!$errors) {
-                $success = 'Se l’indirizzo è corretto, ti abbiamo inviato un nuovo link di verifica.';
-            }
-        } else {
-            $success = 'Se l’indirizzo è corretto, ti abbiamo inviato un nuovo link di verifica.';
-        }
-    }
+        registration_request_captain_verification($pdo, (string) ($_POST['email'] ?? ''));
+        $delivery = registration_dispatch_outbox($pdo);
+        $success = 'Se esiste un account da verificare per questo indirizzo, l’invio del nuovo link è stato richiesto. La squadra già creata rimane conservata.';
+        if ($delivery['errori']) $errors[] = 'Invio email non riuscito. La richiesta è conservata: contatta l’organizzazione per verificare la configurazione email o ritentare dalla coda email.';
+    } catch (Throwable $e) { $errors[] = registration_error($e); }
 }
 ?>
 <!DOCTYPE html>
@@ -69,6 +38,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <?php if ($errors): foreach ($errors as $error): ?><div class="alert alert-error" role="alert"><?= htmlspecialchars($error) ?></div><?php endforeach; endif; ?>
     <?php if ($success): ?><div class="alert alert-success" role="status"><?= htmlspecialchars($success) ?></div><?php endif; ?>
     <form method="post" class="admin-form" style="margin-top: 1rem;">
+      <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(capitano_csrf_token()) ?>">
       <p class="required-note">Inserisci l’indirizzo email usato per registrare l’account.</p>
       <div class="form-group">
         <label for="email">Email <span class="required-mark" aria-hidden="true">*</span></label>

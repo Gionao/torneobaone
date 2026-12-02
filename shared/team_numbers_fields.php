@@ -1,5 +1,5 @@
 <?php
-$numberPlayers = $pdo->prepare('SELECT id, nome, cognome, numero_maglia FROM giocatori WHERE id_squadra = ? ORDER BY cognome, nome');
+$numberPlayers = $pdo->prepare('SELECT id, nome, cognome, numero_maglia FROM giocatori WHERE id_squadra = ? AND id_capitano_account IS NULL AND stato_iscrizione<>"annullato" ORDER BY cognome, nome');
 $numberPlayers->execute([$numberTeam['id']]);
 ?>
 <fieldset <?= !empty($numbersDisabled) ? 'disabled' : '' ?>>

@@ -179,6 +179,7 @@ CREATE TABLE IF NOT EXISTS `tornei` (
   `data_fine`   DATE NULL DEFAULT NULL,
   `attivo`      TINYINT(1) NOT NULL DEFAULT 1,
   `max_squadre` SMALLINT UNSIGNED NULL DEFAULT NULL,
+  `iscrizioni_chiuse` TINYINT(1) NOT NULL DEFAULT 0,
   `scadenza_iscrizioni` DATETIME NULL DEFAULT NULL,
   `iscrizioni_riaperte_at` DATETIME NULL DEFAULT NULL,
   `iscrizioni_riaperte_da` INT UNSIGNED NULL DEFAULT NULL,
@@ -231,6 +232,7 @@ CREATE TABLE IF NOT EXISTS `squadre` (
   `logo_url`                  VARCHAR(255)      NULL DEFAULT NULL,
   `id_capitano`               INT UNSIGNED      NULL DEFAULT NULL,
   `numero_maglia_capitano`     TINYINT UNSIGNED  NULL DEFAULT NULL,
+  `iscrizione_eccezione_fino` DATETIME NULL DEFAULT NULL,
   `id_torneo`                 TINYINT UNSIGNED  NULL DEFAULT NULL,
   `attiva`                    TINYINT(1)        NOT NULL DEFAULT 0,
   `autorizzata`               TINYINT(1)        NOT NULL DEFAULT 0,
@@ -263,6 +265,10 @@ CREATE TABLE IF NOT EXISTS `giocatori` (
   `id`           INT UNSIGNED      NOT NULL AUTO_INCREMENT,
   `id_squadra`   SMALLINT UNSIGNED NOT NULL,
   `id_torneo`    TINYINT UNSIGNED NULL DEFAULT NULL,
+  `id_capitano_account` INT UNSIGNED NULL DEFAULT NULL,
+  `eta_iscrizione` TINYINT UNSIGNED NULL DEFAULT NULL,
+  `identita_verificata_at` DATETIME NULL DEFAULT NULL,
+  `identita_verificata_da` INT UNSIGNED NULL DEFAULT NULL,
   `nome`         VARCHAR(100)      NOT NULL,
   `cognome`      VARCHAR(100)      NOT NULL,
   `numero_maglia` TINYINT UNSIGNED NULL DEFAULT NULL,
@@ -280,9 +286,11 @@ CREATE TABLE IF NOT EXISTS `giocatori` (
   `ritirato_at` DATETIME NULL DEFAULT NULL,
   `stato_iscrizione` VARCHAR(40)   NOT NULL DEFAULT 'non_registrato',
   PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_giocatori_capitano_account` (`id_capitano_account`),
   KEY `fk_gioc_squadra` (`id_squadra`),
   KEY `idx_giocatori_torneo_squadra` (`id_torneo`,`id_squadra`),
   UNIQUE KEY `uq_giocatori_cf_torneo_attivi` (`id_torneo`,`codice_fiscale_attivo`),
+  CONSTRAINT `fk_giocatori_capitano_account` FOREIGN KEY (`id_capitano_account`) REFERENCES `capitani` (`id`) ON DELETE SET NULL,
   CONSTRAINT `fk_gioc_squadra`
     FOREIGN KEY (`id_squadra`) REFERENCES `squadre` (`id`)
     ON DELETE CASCADE ON UPDATE CASCADE,
@@ -296,21 +304,22 @@ BEFORE INSERT ON `giocatori`
 FOR EACH ROW
 BEGIN
   DECLARE player_count INT UNSIGNED DEFAULT 0;
-  SELECT COUNT(*) INTO player_count FROM `giocatori` WHERE `id_squadra` = NEW.`id_squadra`;
-  IF player_count >= 10 THEN
-    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Una squadra può avere al massimo 10 giocatori';
+  IF NEW.`stato_iscrizione` <> 'annullato' THEN
+    SELECT COUNT(*) INTO player_count FROM `giocatori` WHERE `id_squadra` = NEW.`id_squadra` AND `stato_iscrizione` <> 'annullato';
+    IF player_count >= 10 THEN
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Una squadra puo avere al massimo 10 partecipanti attivi';
+    END IF;
   END IF;
 END//
-
 CREATE TRIGGER `trg_giocatori_max_dieci_update`
 BEFORE UPDATE ON `giocatori`
 FOR EACH ROW
 BEGIN
   DECLARE player_count INT UNSIGNED DEFAULT 0;
-  IF NEW.`id_squadra` <> OLD.`id_squadra` THEN
-    SELECT COUNT(*) INTO player_count FROM `giocatori` WHERE `id_squadra` = NEW.`id_squadra`;
+  IF NEW.`stato_iscrizione` <> 'annullato' AND (NEW.`id_squadra` <> OLD.`id_squadra` OR OLD.`stato_iscrizione` = 'annullato') THEN
+    SELECT COUNT(*) INTO player_count FROM `giocatori` WHERE `id_squadra` = NEW.`id_squadra` AND `id` <> OLD.`id` AND `stato_iscrizione` <> 'annullato';
     IF player_count >= 10 THEN
-      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Una squadra può avere al massimo 10 giocatori';
+      SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Una squadra puo avere al massimo 10 partecipanti attivi';
     END IF;
   END IF;
 END//
@@ -436,6 +445,7 @@ CREATE TABLE IF NOT EXISTS `documenti` (
   `versione`           VARCHAR(10) NOT NULL,
   `titolo`             VARCHAR(150) NOT NULL,
   `url_file`           VARCHAR(255) NULL DEFAULT NULL,
+  `sha256` CHAR(64) CHARACTER SET ascii NULL DEFAULT NULL,
   `data_pubblicazione` DATE NOT NULL,
   `note`               VARCHAR(255) NULL DEFAULT NULL,
   `created_at`         TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
@@ -485,7 +495,7 @@ CREATE TABLE IF NOT EXISTS `consensi` (
 
 CREATE TABLE IF NOT EXISTS `token_verifica` (
   `id`            INT UNSIGNED NOT NULL AUTO_INCREMENT,
-  `tipo`          ENUM('email_verifica','reset_password','invito_giocatore','consenso_genitore') NOT NULL,
+  `tipo`          ENUM('email_verifica','reset_password','invito_giocatore','consenso_genitore','gestione_iscrizione') NOT NULL,
   `token`         VARCHAR(255) NOT NULL,
   `id_capitano`   INT UNSIGNED NULL DEFAULT NULL,
   `id_giocatore`  INT UNSIGNED NULL DEFAULT NULL,
@@ -563,6 +573,9 @@ CREATE TABLE IF NOT EXISTS `autorizzazioni_cartacee` (
   `riferimento` CHAR(36) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
   `stato` ENUM('generata','ricevuta','validata','respinta','sostituita') NOT NULL DEFAULT 'generata',
   `versioni_documenti` JSON NOT NULL,
+  `dati_hash` CHAR(64) CHARACTER SET ascii NULL DEFAULT NULL,
+  `foto_consentita` TINYINT(1) NULL DEFAULT NULL,
+  `canale_ricezione` VARCHAR(20) NULL DEFAULT NULL,
   `ricevuta_at` DATETIME NULL,
   `validata_at` DATETIME NULL,
   `validata_da` INT UNSIGNED NULL,
@@ -1003,4 +1016,41 @@ CREATE TABLE IF NOT EXISTS `media_accesso_edizione` (
   CONSTRAINT `fk_media_accesso_creato_da`
     FOREIGN KEY (`creato_da`) REFERENCES `admin` (`id`)
     ON DELETE SET NULL ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Workflow iscrizioni: inviti eccezionali e invio email dopo il commit.
+CREATE TABLE IF NOT EXISTS `inviti_squadra` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `id_torneo` TINYINT UNSIGNED NOT NULL,
+  `email` VARCHAR(190) NOT NULL,
+  `token_hash` CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+  `creato_da` INT UNSIGNED NOT NULL,
+  `scadenza` DATETIME NOT NULL,
+  `usato_at` DATETIME NULL,
+  `invalidato_at` DATETIME NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  UNIQUE KEY `uq_inviti_squadra_token` (`token_hash`),
+  KEY `idx_inviti_squadra_email` (`id_torneo`,`email`),
+  CONSTRAINT `fk_inviti_squadra_torneo` FOREIGN KEY (`id_torneo`) REFERENCES `tornei` (`id`) ON DELETE RESTRICT,
+  CONSTRAINT `fk_inviti_squadra_staff` FOREIGN KEY (`creato_da`) REFERENCES `admin` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `iscrizioni_outbox` (
+  `id` BIGINT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  `destinatario` VARCHAR(190) NOT NULL,
+  `oggetto` VARCHAR(190) NOT NULL,
+  `corpo` MEDIUMTEXT NOT NULL,
+  `id_cartaceo` BIGINT UNSIGNED NULL,
+  `stato` ENUM('in_attesa','invio','inviata','errore') NOT NULL DEFAULT 'in_attesa',
+  `tentativi` INT UNSIGNED NOT NULL DEFAULT 0,
+  `ultimo_errore` VARCHAR(255) NULL,
+  `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  `inviata_at` DATETIME NULL,
+  KEY `idx_iscrizioni_outbox_stato` (`stato`,`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `iscrizioni_rate_limit` (
+  `chiave` CHAR(64) CHARACTER SET ascii PRIMARY KEY,
+  `tentativi` INT UNSIGNED NOT NULL DEFAULT 1,
+  `finestra` DATETIME NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

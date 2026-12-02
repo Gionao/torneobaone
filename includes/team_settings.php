@@ -32,10 +32,10 @@ function team_jersey_number(mixed $value): ?int
 function team_check_number(PDO $pdo, int $teamId, ?int $number, int $playerId = 0): void
 {
     if ($number === null) return;
-    $stmt = $pdo->prepare('SELECT id FROM giocatori WHERE id_squadra = ? AND numero_maglia = ? AND id <> ? LIMIT 1');
+    $stmt = $pdo->prepare('SELECT id FROM giocatori WHERE id_squadra = ? AND numero_maglia = ? AND id <> ? AND stato_iscrizione<>"annullato" LIMIT 1');
     $stmt->execute([$teamId, $number, $playerId]);
-    $cap = $pdo->prepare('SELECT id FROM squadre WHERE id = ? AND numero_maglia_capitano = ?');
-    $cap->execute([$teamId, $number]);
+    $cap = $pdo->prepare('SELECT s.id FROM squadre s WHERE s.id = ? AND s.numero_maglia_capitano = ? AND NOT EXISTS (SELECT 1 FROM giocatori g WHERE g.id=? AND g.id_capitano_account=s.id_capitano)');
+    $cap->execute([$teamId, $number, $playerId]);
     if ($stmt->fetchColumn() || $cap->fetchColumn()) {
         throw new RuntimeException('Numero di maglia già assegnato nella squadra.');
     }
@@ -44,7 +44,7 @@ function team_check_number(PDO $pdo, int $teamId, ?int $number, int $playerId = 
 function team_save_numbers(PDO $pdo, array $team, array $values): void
 {
     $captain = team_jersey_number($values['capitano'] ?? '');
-    $stmt = $pdo->prepare('SELECT id FROM giocatori WHERE id_squadra = ? FOR UPDATE');
+    $stmt = $pdo->prepare('SELECT id FROM giocatori WHERE id_squadra = ? AND id_capitano_account IS NULL AND stato_iscrizione<>"annullato" FOR UPDATE');
     $stmt->execute([$team['id']]);
     $numbers = [];
     if ($captain !== null) $numbers[] = $captain;
@@ -58,6 +58,7 @@ function team_save_numbers(PDO $pdo, array $team, array $values): void
         $players[$row['id']] = $number;
     }
     $pdo->prepare('UPDATE squadre SET numero_maglia_capitano = ? WHERE id = ?')->execute([$captain, $team['id']]);
+    $pdo->prepare('UPDATE giocatori SET numero_maglia=? WHERE id_squadra=? AND id_capitano_account IS NOT NULL')->execute([$captain,$team['id']]);
     $update = $pdo->prepare('UPDATE giocatori SET numero_maglia = ? WHERE id = ? AND id_squadra = ?');
     foreach ($players as $id => $number) $update->execute([$number, $id, $team['id']]);
 }

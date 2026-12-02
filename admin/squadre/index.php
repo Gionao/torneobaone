@@ -37,7 +37,7 @@ require_once __DIR__ . '/../_header.php';
 <?php endif; ?>
 
 <div class="qa-grid" style="margin-bottom:1.5rem;">
-  <a href="form.php" class="qa-btn">+ Nuova Squadra</a>
+  <a href="../iscrizioni/index.php" class="qa-btn">Iscrizioni e inviti squadra</a>
 </div>
 
 <?php if (empty($squadre)): ?>

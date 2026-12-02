@@ -33,7 +33,7 @@ $statistiche = null;
 
 if ($squadra) {
     $playersStmt = $pdo->prepare(<<<'SQL'
-        SELECT id, nome, cognome, numero_maglia, ruolo
+        SELECT id, nome, cognome, numero_maglia, ruolo, id_capitano_account
         FROM giocatori
         WHERE id_squadra = ? AND stato_iscrizione <> 'annullato'
         ORDER BY CASE ruolo WHEN 'Capitano' THEN 0 WHEN 'Portiere' THEN 1 ELSE 2 END,
@@ -41,7 +41,7 @@ if ($squadra) {
     SQL);
     $playersStmt->execute([$id]);
     $giocatori = $playersStmt->fetchAll();
-    if (!empty($squadra['id_capitano'])) {
+    if (!empty($squadra['id_capitano']) && !array_filter($giocatori, static fn($g) => !empty($g['id_capitano_account']))) {
         $captainStmt = $pdo->prepare('SELECT nome, cognome FROM capitani WHERE id = ?');
         $captainStmt->execute([$squadra['id_capitano']]);
         if ($captain = $captainStmt->fetch()) {

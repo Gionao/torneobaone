@@ -42,6 +42,10 @@ body.captain-portal .admin-form .form-group textarea { min-height: 48px; border-
 body.captain-portal .btn { min-height: 44px; align-items: center; justify-content: center; border-radius: 6px; }
 body.captain-portal .player-add-form { display: grid; grid-template-columns: 1fr; gap: .2rem; }
 body.captain-portal .player-add-form .form-group { margin-bottom: .7rem; }
+body.captain-portal .team-settings-form h2 { margin-bottom: 1rem; }
+body.captain-portal .team-settings-form fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+body.captain-portal .team-settings-form input[type="color"] { width: 88px; height: 48px; padding: .3rem; cursor: pointer; }
+body.captain-portal .team-settings-form .form-actions { margin-top: .5rem; }
 body.captain-portal .required-note { color: var(--captain-muted); font-size: .88rem; }
 body.captain-portal .required-mark { color: #ffe08a; font-weight: 800; }
 body.captain-portal .share-link { border-color: rgba(232,199,106,.35); background: var(--captain-surface-raised); }
@@ -118,6 +122,7 @@ body.captain-signup-flow .required-note { color: #c1cbd5; font-size: .9rem; }
 }
 
 @media (max-width: 540px) {
+  body.captain-portal .team-settings-form .form-actions > * { flex: 1 1 100%; }
   body.captain-portal .admin-main { padding-inline: .75rem; }
   body.captain-portal .admin-form.captain-panel { padding: .9rem; }
   body.captain-portal .player-table { min-width: 0; }

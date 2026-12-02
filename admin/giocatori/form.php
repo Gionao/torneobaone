@@ -6,9 +6,12 @@ require_once __DIR__ . '/../../includes/auth.php';
 require_once __DIR__ . '/../../includes/db.php';
 require_tournament_capability('torneo.players');
 require_once __DIR__ . '/../../includes/team_settings.php';
+require_once __DIR__ . '/../../includes/registration_workflow.php';
 
 $pdo = db();
 $id  = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT) ?: null;
+
+if (!$id) { $_SESSION['flash']=['type'=>'error','text'=>'I nuovi partecipanti devono essere invitati dal capitano.']; header('Location: index.php'); exit; }
 
 // Pre-seleziona squadra se arriva dalla pagina rosa
 $sqDefault = filter_input(INPUT_GET, 'squadra', FILTER_VALIDATE_INT) ?: null;
@@ -45,14 +48,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if (empty($errors)) {
         try {
-            $pdo->beginTransaction();
+            registration_begin($pdo);
 
-          $teamLock = $pdo->prepare('SELECT id FROM squadre WHERE id = ? FOR UPDATE');
-          $teamLock->execute([$id_squadra]);
-          if (!$teamLock->fetchColumn()) throw new RuntimeException('Squadra non trovata.');
+          [$lockedTeam]=registration_lock_team($pdo,(int)$id_squadra);
+          if ((int)$id_squadra!==(int)$giocatore['id_squadra']) throw new RegistrationError('I trasferimenti tra squadre non sono consentiti. Usa il ritiro e un nuovo partecipante.');
           team_check_number($pdo, (int) $id_squadra, $numero_maglia, (int) $id);
 
-          $countSql = 'SELECT COUNT(*) FROM giocatori WHERE id_squadra = ?';
+          $countSql = 'SELECT COUNT(*) FROM giocatori WHERE id_squadra = ? AND stato_iscrizione<>"annullato"';
           $countParams = [$id_squadra];
           if ($id) {
             $countSql .= ' AND id <> ?';
@@ -60,8 +62,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
           }
           $playerCount = $pdo->prepare($countSql);
           $playerCount->execute($countParams);
-          if ((int) $playerCount->fetchColumn() >= 9) {
-            throw new RuntimeException('Una squadra può avere al massimo 9 giocatori.');
+          if ((int) $playerCount->fetchColumn() >= 10) {
+            throw new RuntimeException('Una squadra può avere al massimo 10 partecipanti, incluso il capitano.');
           }
 
             if ($id) {
@@ -76,10 +78,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ")->execute([$id_squadra, $nome, $cognome, $numero_maglia, $ruolo]);
             }
 
+            if ($giocatore['id_capitano_account']) {
+                $pdo->prepare('UPDATE squadre SET numero_maglia_capitano=? WHERE id=?')->execute([$numero_maglia,$id_squadra]);
+                $pdo->prepare('UPDATE capitani SET nome=?,cognome=? WHERE id=?')->execute([$nome,$cognome,$giocatore['id_capitano_account']]);
+            }
+            if ($nome!==$giocatore['nome'] || $cognome!==$giocatore['cognome']) {
+                $pdo->prepare('UPDATE giocatori SET eta_iscrizione=NULL,identita_verificata_at=NULL WHERE id=?')->execute([$id]);
+                registration_invalidate_approval($pdo,(int)$id_squadra);
+            }
+            registration_refresh_team($pdo,(int)$id_squadra);
+            registration_audit($pdo,'giocatore_modificato_staff',(int)$id_squadra,(int)$id,staff_id());
             $pdo->commit();
         } catch (Throwable $e) {
             $pdo->rollBack();
-            $errors[] = 'Errore durante il salvataggio: ' . $e->getMessage();
+            $errors[] = registration_error($e);
             goto render;
         }
 

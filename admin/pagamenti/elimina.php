@@ -22,7 +22,8 @@ if (!$transazione) {
     exit;
 }
 try {
-    $pdo->beginTransaction();
+    registration_begin($pdo);
+    registration_lock_team($pdo,(int)$transazione['id_squadra']);
     $lock = $pdo->prepare('SELECT id, id_squadra, importo, stato, id_metodo_pagamento, data_pagamento FROM transazioni WHERE id = ? FOR UPDATE');
     $lock->execute([$id]);
     $before = $lock->fetch();

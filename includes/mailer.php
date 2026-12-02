@@ -61,7 +61,7 @@ function build_email_template(string $title, string $intro, string $ctaLabel, st
 </html>';
 }
 
-function send_email(string $recipient, string $subject, string $htmlBody, ?string &$failureReason = null): bool
+function send_email(string $recipient, string $subject, string $htmlBody, ?string &$failureReason = null, array $attachments = []): bool
 {
     $failureReason = null;
     $recipient = trim($recipient);
@@ -115,6 +115,9 @@ function send_email(string $recipient, string $subject, string $htmlBody, ?strin
         $mail->isHTML(true);
         $mail->Body = $htmlBody;
         $mail->AltBody = strip_tags($htmlBody);
+        foreach ($attachments as $attachment) {
+            $mail->addStringAttachment($attachment['data'], $attachment['name'], 'base64', 'application/pdf');
+        }
 
         $mail->send();
         return true;
