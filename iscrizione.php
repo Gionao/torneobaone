@@ -22,217 +22,6 @@ define('GOOGLE_FORM_URL', SITE_URL . '/capitano/registrati');
   <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,400;0,600;0,700;0,800;1,700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="<?= SITE_URL ?>/assets/css/style.css?v=public-menu-5">
   <link rel="stylesheet" href="<?= SITE_URL ?>/assets/css/registration-portal.css?v=phase05">
-</head>
-<body class="registration-info-page">
-
-<?php $isRegistrationInfoLayout = true; require_once __DIR__ . '/shared/header.php'; ?>
-
-<!-- HERO -->
-<section class="iscr-hero">
-  <div class="container">
-    <div class="iscr-hero-inner">
-      <div class="iscr-hero-text">
-        <p class="iscr-label">⚽ Estate 2026 · Baone</p>
-        <h1 class="iscr-hero-title">Iscriviti <em>al Torneo</em></h1>
-        <p class="iscr-hero-sub">
-          Porta la tua squadra al Torneo di Calcio a 5 di Baone.<br>
-          Compila il form online — ci pensiamo noi al resto.
-        </p>
-        <a href="<?= GOOGLE_FORM_URL ?>" target="_blank" rel="noopener" class="btn-iscriviti">
-          <span class="btn-iscriviti-icon">
-            <!-- Google Forms icon -->
-            <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
-              <path d="M19.5 3h-15A1.5 1.5 0 003 4.5v15A1.5 1.5 0 004.5 21h15a1.5 1.5 0 001.5-1.5v-15A1.5 1.5 0 0019.5 3zm-1.5 15H6V6h12v12zm-9-9h6v1.5H9V9zm0 3h6v1.5H9V12zm0 3h4.5v1.5H9V15z"/>
-            </svg>
-          </span>
-          Compila il Form di Iscrizione
-          <span class="btn-iscriviti-arrow">→</span>
-        </a>
-      </div>
-      <div class="iscr-hero-badge">
-        <div class="badge-inner">
-          <div class="badge-num">10</div>
-          <div class="badge-lbl">Squadre<br>al torneo</div>
-        </div>
-        <div class="badge-inner">
-          <div class="badge-num">€180</div>
-          <div class="badge-lbl">Contributo<br>d'iscrizione</div>
-        </div>
-        <div class="badge-inner">
-          <div class="badge-num">8–10</div>
-          <div class="badge-lbl">Giocatori<br>per squadra</div>
-        </div>
-        <div class="badge-inner">
-          <div class="badge-num">18-23</div>
-          <div class="badge-lbl">Orari<br>delle partite</div>
-        </div>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- COME FUNZIONA — 4 STEP -->
-<section class="section">
-  <div class="container">
-    <h2 class="section-title centered">Come Iscriversi</h2>
-
-    <div class="steps-flow">
-
-      <div class="step-flow-card">
-        <div class="step-flow-num">1</div>
-        <div class="step-flow-icon">📋</div>
-        <h4>Compila il Form</h4>
-        <p>Il capitano iscrive la propria squadra compilando il form direttamente dal sito.</p>
-        <a href="<?= GOOGLE_FORM_URL ?>" target="_blank" rel="noopener" class="step-cta">Vai al Form →</a>
-      </div>
-
-      <div class="step-flow-arrow">›</div>
-
-      <div class="step-flow-card">
-        <div class="step-flow-num">2</div>
-        <div class="step-flow-icon">📞</div>
-        <h4>Aggiungi la squadra</h4>
-        <p>Il capitano aggiunge tutti i giocatori alla squadra tramite mail.</p>
-      </div>
-
-      <div class="step-flow-arrow">›</div>
-
-      <div class="step-flow-card">
-        <div class="step-flow-num">3</div>
-        <div class="step-flow-icon">📄</div>
-        <h4>Moduli e Pagamento</h4>
-        <p>Compilazione dei moduli direttamente online e pagamento del contributo di iscrizione (€ 180 a squadra). <br><strong>ENTRO IL 10 GIUGNO</strong></p>
-      </div>
-
-      <div class="step-flow-arrow">›</div>
-
-      <div class="step-flow-card step-flow-card--last">
-        <div class="step-flow-num">4</div>
-        <div class="step-flow-icon">🛡️</div>
-        <h4>Personalizzazione della squadra</h4>
-        <p>Aggiungi un logo alla tua squadra. <br>Scegli un colore per la tua maglia.<br>Assegna un numero di maglia a ogni giocatore.</p>
-        <span class="step-optional">Facoltativo</span>
-      </div>
-
-    </div>
-
-    <!-- CTA centrata -->
-    <div class="cta-center">
-      <a href="<?= GOOGLE_FORM_URL ?>" target="_blank" rel="noopener" class="btn-iscriviti btn-iscriviti--center">
-        <span class="btn-iscriviti-icon">
-          <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
-            <path d="M19.5 3h-15A1.5 1.5 0 003 4.5v15A1.5 1.5 0 004.5 21h15a1.5 1.5 0 001.5-1.5v-15A1.5 1.5 0 0019.5 3zm-1.5 15H6V6h12v12zm-9-9h6v1.5H9V9zm0 3h6v1.5H9V12zm0 3h4.5v1.5H9V15z"/>
-          </svg>
-        </span>
-          Apri il modulo di iscrizione
-        <span class="btn-iscriviti-arrow">→</span>
-      </a>
-    </div>
-
-  </div>
-</section>
-
-<!-- DOCUMENTI -->
-<section class="section partite-strip">
-  <div class="container">
-    <h2 class="section-title">📄 Documenti Utili</h2>
-    <div class="docs-grid">
-
-      <div class="doc-card">
-        <div class="doc-icon">📋</div>
-        <div class="doc-body">
-          <h3>Regolamento Ufficiale</h3>
-        </div>
-        <a href="<?= SITE_URL ?>/shared/documentazione/2026_v1/torneoBaone2026-regolamento.pdf" download class="btn btn-gold btn-sm">
-          ⬇ Scarica PDF
-        </a>
-      </div>
-
-      <div class="doc-card">
-        <div class="doc-icon">📝</div>
-        <div class="doc-body">
-          <h3>Liberatoria</h3>
-        </div>
-        <a href="<?= SITE_URL ?>/shared/documentazione/2026_v1/torneoBaone2026-libertoria.pdf" download class="btn btn-gold btn-sm">
-          ⬇ Scarica PDF
-        </a>
-      </div>
-      
-      <div class="doc-card">
-        <div class="doc-icon">📋</div>
-        <div class="doc-body">
-          <h3>Informativa privacy</h3>
-        </div>
-        <a href="<?= SITE_URL ?>/shared/documentazione/2026_v1/torneoBaone2026-privacy.pdf" download class="btn btn-gold btn-sm">
-          ⬇ Scarica PDF
-        </a>
-      </div>
-
-    </div>
-  </div>
-</section>
-
-<!-- CONTATTI ORGANIZZATORI -->
-<section class="section">
-  <div class="container">
-    <h2 class="section-title">📞 Contatta gli Organizzatori</h2>
-    <p style="color:var(--muted);margin-bottom:2rem;font-size:.92rem;">
-      Hai dubbi o domande? Scrivi o chiama direttamente:
-    </p>
-
-    <div class="organizers-grid">
-
-      <div class="organizer-card">
-        <div class="org-avatar">DG</div>
-        <div class="org-info">
-          <h3 class="org-name">Davide Giona</h3>
-          <span class="org-role">Organizzatore</span>
-        </div>
-        <div class="org-contacts">
-          <a href="tel:+393395447030" class="org-contact-btn org-phone">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01.02 1.18 2 2 0 012 0h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 14v2.92z"/></svg>
-            +39 339 544 7030
-          </a>
-          <a href="https://wa.me/3395447030" target="_blank" rel="noopener" class="org-contact-btn org-whatsapp">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.533 5.858L.057 23.5l5.797-1.517A11.933 11.933 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.894a9.877 9.877 0 01-5.031-1.376l-.361-.214-3.44.902.919-3.352-.235-.374A9.861 9.861 0 012.106 12C2.106 6.58 6.58 2.106 12 2.106S21.894 6.58 21.894 12 17.42 21.894 12 21.894z"/></svg>
-            WhatsApp
-          </a>
-          <a href="mailto:torneobaone@gmail.com" class="org-contact-btn org-email">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-            torneobaone@gmail.com
-          </a>
-        </div>
-      </div>
-
-      <div class="organizer-card">
-        <div class="org-avatar">AT</div>
-        <div class="org-info">
-          <h3 class="org-name">Alberto Tobaldo</h3>
-          <span class="org-role">Organizzatore</span>
-        </div>
-        <div class="org-contacts">
-          <a href="tel:+393714941448" class="org-contact-btn org-phone">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01.02 1.18 2 2 0 012 0h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 14v2.92z"/></svg>
-            +39 3714941448
-          </a>
-          <a href="https://wa.me/3714941448" target="_blank" rel="noopener" class="org-contact-btn org-whatsapp">
-            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.533 5.858L.057 23.5l5.797-1.517A11.933 11.933 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.894a9.877 9.877 0 01-5.031-1.376l-.361-.214-3.44.902.919-3.352-.235-.374A9.861 9.861 0 012.106 12C2.106 6.58 6.58 2.106 12 2.106S21.894 6.58 21.894 12 17.42 21.894 12 21.894z"/></svg>
-            WhatsApp
-          </a>
-          <a href="mailto:torneobaone@gmail.com" class="org-contact-btn org-email">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-            torneobaone@gmail.com
-          </a>
-        </div>
-      </div>
-
-    </div>
-  </div>
-</section>
-
-
-<?php require_once __DIR__ . '/shared/footer.php'; ?>
-
 <style>
 .team-register-wrap {
   padding-top: 2rem;
@@ -667,14 +456,213 @@ define('GOOGLE_FORM_URL', SITE_URL . '/capitano/registrati');
   .iscr-hero-badge { justify-content: center; }
 }
 </style>
+</head>
+<body class="registration-info-page">
 
-<script>
-// Navbar scroll
-window.addEventListener('scroll', () => {
-  document.getElementById('navbar').style.background =
-    window.scrollY > 40 ? 'rgba(13,27,42,.98)' : 'rgba(13,27,42,.92)';
-}, { passive: true });
-</script>
+<?php $isRegistrationInfoLayout = true; require_once __DIR__ . '/shared/header.php'; ?>
 
-</body>
-</html>
+<!-- HERO -->
+<section class="iscr-hero">
+  <div class="container">
+    <div class="iscr-hero-inner">
+      <div class="iscr-hero-text">
+        <p class="iscr-label">⚽ Estate 2026 · Baone</p>
+        <h1 class="iscr-hero-title">Iscriviti <em>al Torneo</em></h1>
+        <p class="iscr-hero-sub">
+          Porta la tua squadra al Torneo di Calcio a 5 di Baone.<br>
+          Compila il form online — ci pensiamo noi al resto.
+        </p>
+        <a href="<?= GOOGLE_FORM_URL ?>" target="_blank" rel="noopener" class="btn-iscriviti">
+          <span class="btn-iscriviti-icon">
+            <!-- Google Forms icon -->
+            <svg viewBox="0 0 24 24" fill="currentColor" width="22" height="22">
+              <path d="M19.5 3h-15A1.5 1.5 0 003 4.5v15A1.5 1.5 0 004.5 21h15a1.5 1.5 0 001.5-1.5v-15A1.5 1.5 0 0019.5 3zm-1.5 15H6V6h12v12zm-9-9h6v1.5H9V9zm0 3h6v1.5H9V12zm0 3h4.5v1.5H9V15z"/>
+            </svg>
+          </span>
+          Compila il Form di Iscrizione
+          <span class="btn-iscriviti-arrow">→</span>
+        </a>
+      </div>
+      <div class="iscr-hero-badge">
+        <div class="badge-inner">
+          <div class="badge-num">10</div>
+          <div class="badge-lbl">Squadre<br>al torneo</div>
+        </div>
+        <div class="badge-inner">
+          <div class="badge-num">€180</div>
+          <div class="badge-lbl">Contributo<br>d'iscrizione</div>
+        </div>
+        <div class="badge-inner">
+          <div class="badge-num">8–10</div>
+          <div class="badge-lbl">Giocatori<br>per squadra</div>
+        </div>
+        <div class="badge-inner">
+          <div class="badge-num">18-23</div>
+          <div class="badge-lbl">Orari<br>delle partite</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- COME FUNZIONA — 4 STEP -->
+<section class="section">
+  <div class="container">
+    <h2 class="section-title centered">Come Iscriversi</h2>
+
+    <div class="steps-flow">
+
+      <div class="step-flow-card">
+        <div class="step-flow-num">1</div>
+        <div class="step-flow-icon">📋</div>
+        <h4>Compila il Form</h4>
+        <p>Il capitano iscrive la propria squadra compilando il form direttamente dal sito.</p>
+        <a href="<?= GOOGLE_FORM_URL ?>" target="_blank" rel="noopener" class="step-cta">Vai al Form →</a>
+      </div>
+
+      <div class="step-flow-arrow">›</div>
+
+      <div class="step-flow-card">
+        <div class="step-flow-num">2</div>
+        <div class="step-flow-icon">📞</div>
+        <h4>Aggiungi la squadra</h4>
+        <p>Il capitano aggiunge tutti i giocatori alla squadra tramite mail.</p>
+      </div>
+
+      <div class="step-flow-arrow">›</div>
+
+      <div class="step-flow-card">
+        <div class="step-flow-num">3</div>
+        <div class="step-flow-icon">📄</div>
+        <h4>Moduli e Pagamento</h4>
+        <p>Compilazione dei moduli direttamente online e pagamento del contributo di iscrizione (€ 180 a squadra). <br><strong>ENTRO IL 10 GIUGNO</strong></p>
+      </div>
+
+      <div class="step-flow-arrow">›</div>
+
+      <div class="step-flow-card step-flow-card--last">
+        <div class="step-flow-num">4</div>
+        <div class="step-flow-icon">🛡️</div>
+        <h4>Personalizzazione della squadra</h4>
+        <p>Aggiungi un logo alla tua squadra. <br>Scegli un colore per la tua maglia.<br>Assegna un numero di maglia a ogni giocatore.</p>
+        <span class="step-optional">Facoltativo</span>
+      </div>
+
+    </div>
+
+    <!-- CTA centrata -->
+    <div class="cta-center">
+      <a href="<?= GOOGLE_FORM_URL ?>" target="_blank" rel="noopener" class="btn-iscriviti btn-iscriviti--center">
+        <span class="btn-iscriviti-icon">
+          <svg viewBox="0 0 24 24" fill="currentColor" width="20" height="20">
+            <path d="M19.5 3h-15A1.5 1.5 0 003 4.5v15A1.5 1.5 0 004.5 21h15a1.5 1.5 0 001.5-1.5v-15A1.5 1.5 0 0019.5 3zm-1.5 15H6V6h12v12zm-9-9h6v1.5H9V9zm0 3h6v1.5H9V12zm0 3h4.5v1.5H9V15z"/>
+          </svg>
+        </span>
+          Apri il modulo di iscrizione
+        <span class="btn-iscriviti-arrow">→</span>
+      </a>
+    </div>
+
+  </div>
+</section>
+
+<!-- DOCUMENTI -->
+<section class="section partite-strip">
+  <div class="container">
+    <h2 class="section-title">📄 Documenti Utili</h2>
+    <div class="docs-grid">
+
+      <div class="doc-card">
+        <div class="doc-icon">📋</div>
+        <div class="doc-body">
+          <h3>Regolamento Ufficiale</h3>
+        </div>
+        <a href="<?= SITE_URL ?>/shared/documentazione/2026_v1/torneoBaone2026-regolamento.pdf" download class="btn btn-gold btn-sm">
+          ⬇ Scarica PDF
+        </a>
+      </div>
+
+      <div class="doc-card">
+        <div class="doc-icon">📝</div>
+        <div class="doc-body">
+          <h3>Liberatoria</h3>
+        </div>
+        <a href="<?= SITE_URL ?>/shared/documentazione/2026_v1/torneoBaone2026-libertoria.pdf" download class="btn btn-gold btn-sm">
+          ⬇ Scarica PDF
+        </a>
+      </div>
+
+      <div class="doc-card">
+        <div class="doc-icon">📋</div>
+        <div class="doc-body">
+          <h3>Informativa privacy</h3>
+        </div>
+        <a href="<?= SITE_URL ?>/shared/documentazione/2026_v1/torneoBaone2026-privacy.pdf" download class="btn btn-gold btn-sm">
+          ⬇ Scarica PDF
+        </a>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- CONTATTI ORGANIZZATORI -->
+<section class="section">
+  <div class="container">
+    <h2 class="section-title">📞 Contatta gli Organizzatori</h2>
+    <p style="color:var(--muted);margin-bottom:2rem;font-size:.92rem;">
+      Hai dubbi o domande? Scrivi o chiama direttamente:
+    </p>
+
+    <div class="organizers-grid">
+
+      <div class="organizer-card">
+        <div class="org-avatar">DG</div>
+        <div class="org-info">
+          <h3 class="org-name">Davide Giona</h3>
+          <span class="org-role">Organizzatore</span>
+        </div>
+        <div class="org-contacts">
+          <a href="tel:+393395447030" class="org-contact-btn org-phone">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01.02 1.18 2 2 0 012 0h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 14v2.92z"/></svg>
+            +39 339 544 7030
+          </a>
+          <a href="https://wa.me/3395447030" target="_blank" rel="noopener" class="org-contact-btn org-whatsapp">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.533 5.858L.057 23.5l5.797-1.517A11.933 11.933 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.894a9.877 9.877 0 01-5.031-1.376l-.361-.214-3.44.902.919-3.352-.235-.374A9.861 9.861 0 012.106 12C2.106 6.58 6.58 2.106 12 2.106S21.894 6.58 21.894 12 17.42 21.894 12 21.894z"/></svg>
+            WhatsApp
+          </a>
+          <a href="mailto:torneobaone@gmail.com" class="org-contact-btn org-email">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            torneobaone@gmail.com
+          </a>
+        </div>
+      </div>
+
+      <div class="organizer-card">
+        <div class="org-avatar">AT</div>
+        <div class="org-info">
+          <h3 class="org-name">Alberto Tobaldo</h3>
+          <span class="org-role">Organizzatore</span>
+        </div>
+        <div class="org-contacts">
+          <a href="tel:+393714941448" class="org-contact-btn org-phone">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07A19.5 19.5 0 013.07 9.81 19.79 19.79 0 01.02 1.18 2 2 0 012 0h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L6.09 7.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 14v2.92z"/></svg>
+            +39 3714941448
+          </a>
+          <a href="https://wa.me/3714941448" target="_blank" rel="noopener" class="org-contact-btn org-whatsapp">
+            <svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347z"/><path d="M12 0C5.373 0 0 5.373 0 12c0 2.127.558 4.126 1.533 5.858L.057 23.5l5.797-1.517A11.933 11.933 0 0012 24c6.627 0 12-5.373 12-12S18.627 0 12 0zm0 21.894a9.877 9.877 0 01-5.031-1.376l-.361-.214-3.44.902.919-3.352-.235-.374A9.861 9.861 0 012.106 12C2.106 6.58 6.58 2.106 12 2.106S21.894 6.58 21.894 12 17.42 21.894 12 21.894z"/></svg>
+            WhatsApp
+          </a>
+          <a href="mailto:torneobaone@gmail.com" class="org-contact-btn org-email">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+            torneobaone@gmail.com
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+
+<?php require_once __DIR__ . '/shared/footer.php'; ?>
